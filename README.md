@@ -11,8 +11,15 @@
   <a href="#install">Install</a> ·
   <a href="#how-to-use">How to use</a> ·
   <a href="#shortcuts">Shortcuts</a> ·
+  <a href="https://github.com/pypy-studio-universe/py-to-text/raw/main/media/py-to-text-demo.mp4">Demo video</a> ·
   <a href="LICENSE">MIT License</a>
 </p>
+
+<p align="center">
+  <a href="https://github.com/pypy-studio-universe/py-to-text/raw/main/media/py-to-text-demo.mp4"><img src="docs/images/preview.gif" alt="PyToText copying text from a video, a scanned PDF and a QR code" width="800"></a>
+</p>
+
+<p align="center"><a href="https://github.com/pypy-studio-universe/py-to-text/raw/main/media/py-to-text-demo.mp4">Download the full 78-second demo with sound</a> (MP4, 7.7 MB)</p>
 
 PyToText lives in the menu bar. Press a shortcut, drag over any text, and it's on your clipboard, even from
 videos, images, scanned PDFs and apps that don't let you select text.
@@ -148,7 +155,8 @@ Text with many symbols, such as code, can contain mistakes, so check it before y
 .venv/bin/python -m pytest -q
 ```
 
-[CONCEPT.md](CONCEPT.md) explains the design and what each file does. `scripts/make_logo.py` draws the logo.
+[CONCEPT.md](CONCEPT.md) explains the design and what each file does. `scripts/make_logo.py` draws the logo,
+and `scripts/make_demo.py` renders the demo video (it needs ffmpeg and `pip install numpy`).
 PyToText is developed on macOS 27. It is set to allow macOS 13 and newer, but older versions are untested.
 
 ## License
