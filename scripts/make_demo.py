@@ -4,8 +4,8 @@
     python scripts/make_demo.py [out.mp4]           # default: media/py-to-text-demo.mp4
     python scripts/make_demo.py --stills DIR t1 t2  # single frames as PNG, for review
 
-Everything is drawn in code, in the style of PyShot's intro. The selector, the text card and the collected-text
-window are the real PyToText widgets, and the text on the cards is what PyToText really recognised in the picture.
+Everything is drawn in code, in the style of PyShot's intro. The selector and the collected-text window are
+the real PyToText widgets, and every pasted text is checked against what PyToText really recognised in the picture.
 The other windows and their content are made up. Nothing goes online.
 """
 from __future__ import annotations
@@ -40,7 +40,6 @@ QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, _TMP.name)
 import make_logo  # noqa: E402
 from py_to_text import logo, macos, ocr  # noqa: E402
 from py_to_text.additive import AdditiveClipboard  # noqa: E402
-from py_to_text.card import TextCard  # noqa: E402
 from py_to_text.selector import SelectionSession, SelectorWindow  # noqa: E402
 from py_to_text.text_window import CollectedWindow  # noqa: E402
 
@@ -436,6 +435,8 @@ PDF_LINES = ["A good tool stays out of the way. You", "press one key, select wha
 
 
 def desk_pdf(p):
+    p.save()
+    p.translate(-330, 0)
     r = window(p, QRectF(460, 100, 1000, 780), "Scanned article.pdf", "#D9DADF")
     page = QRectF(r.x() + 70, r.y() + 36, r.width() - 140, r.height() - 36)
     p.fillRect(page, QColor("#FFFEFA"))
@@ -452,6 +453,7 @@ def desk_pdf(p):
     p.setBrush(QColor("#E7E5DE"))
     for i, w in enumerate((700, 720, 690, 420)):
         p.drawRoundedRect(QRectF(600, 670 + 48 * i, w, 14), 7, 7)
+    p.restore()
 
 
 LINK = "https://example.com/menu"
@@ -472,22 +474,27 @@ def qr_image(payload: str) -> QImage:
 
 
 def desk_qr(p):
+    p.save()
+    p.translate(-380, 0)
     r = window(p, QRectF(560, 110, 800, 760), "Café poster.png", "#F4EDE2")
     text(p, r.center().x() - text_w(font(60), "Café Mùa Xuân") / 2, 262, "Café Mùa Xuân", 60, "#3B2A1E", "Demi Bold")
     p.fillRect(QRectF(765, 330, 390, 390), QColor("white"))
     p.drawImage(QRectF(775, 340, 370, 370), qr_image(LINK))
     text(p, r.center().x() - text_w(font(32), "Scan for today's menu") / 2, 795, "Scan for today's menu", 32, "#6B4F3A")
+    p.restore()
 
 
 SIGNS = [("Vietnamese", "Cà phê sữa đá, ít đường", "#0F766E"), ("Japanese", "本日のおすすめ料理", "#B4232C"),
          ("German", "Frische Brötchen täglich", "#1D4ED8")]
 
+SIGN_ORDER = [0, 2, 1]               # Japanese comes last and is read aloud
+
 
 def sign_rect(i):
-    return QRectF(610, 130 + 250 * i, 700, 200)
+    return QRectF(130, 130 + 250 * i, 700, 200)
 
 
-def desk_signs(p):
+def desk_signs(p, pasted=0):
     for i, (_lang, s, col) in enumerate(SIGNS):
         r = sign_rect(i)
         shadow(p, r, 22, 1.2, 14)
@@ -499,6 +506,9 @@ def desk_signs(p):
         p.setFont(f)
         p.setPen(QColor("white"))
         p.drawText(r, Qt.AlignCenter, s)
+    body = window(p, QRectF(1060, 190, 730, 420), "Notes", "#FFFEF7")
+    for k, i in enumerate(SIGN_ORDER[:pasted]):
+        text(p, body.x() + 44, body.y() + 90 + 84 * k, SIGNS[i][1], 40)
 
 
 NOTES = [("Recipe.png", "500 g flour", "#FFF7E0"), ("Chat", "250 g butter", "#E8F1FF"),
@@ -559,34 +569,6 @@ class Desk:
         p.restore()
 
 
-class Card:
-    """A picture of the real text card, and where its buttons are."""
-
-    def __init__(self, body: str, title="Copied", link=None):
-        c = TextCard()
-        c.present(body, title, link)
-        c._anim.stop()
-        c._timer.stop()
-        APP.processEvents()
-        self.img = c.grab().toImage()
-        self.rect = QRectF(34, H - 34 - c.height() * UI, c.width() * UI, c.height() * UI)
-        self.spots = {n: self.rect.topLeft() + QPointF(b.mapTo(c, b.rect().center())) * UI
-                      for n, b in (("speak", c.speak_btn), ("link", c.link_btn), ("copy", c.copy_btn))}
-        c.hide()
-
-    def draw(self, p, a):
-        if a <= 0:
-            return
-        r = self.rect.translated(-90 * (1 - ease_out(a)), 0)
-        p.save()
-        p.setOpacity(min(1.0, a * 1.6))
-        shadow(p, r, 27, 1.0, 10)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        self.img.setDevicePixelRatio(1)
-        p.drawImage(r, self.img)
-        p.restore()
-
-
 class Film:
     """Scenes on one timeline. Each scene gets the seconds since it started."""
 
@@ -596,28 +578,26 @@ class Film:
         self.video = Desk(desk_video, mark, "Player")
         self.pdf = Desk(desk_pdf, mark, "Preview", line_breaks=False)
         self.qr = Desk(desk_qr, mark, "Preview")
-        self.signs = Desk(desk_signs, mark, "Photos")
+        self.signs = [Desk(lambda p, n=n: desk_signs(p, n), mark, "Photos", speak=n == 2) for n in range(3)]
         self.notes = Desk(desk_notes, mark, "Kitchen", additive=True)
 
         self.video_sel = QRectF(505, 220, 760, 390)
         self.video_text = ("Launch day checklist\n1. Freeze the code on Monday\n2. Test on every device\n"
                            "3. Tell the whole team")
-        self.video_card = Card(self.video.read(self.video_sel, self.video_text).text())
-        self.pdf_sel = QRectF(585, 340, 760, 260)
-        joined = " ".join(PDF_LINES).replace("up- loaded", "uploaded")
-        self.pdf_card = Card(self.pdf.read(self.pdf_sel, joined).text(False))
-        self.qr_sel = QRectF(740, 305, 440, 440)
-        r = self.qr.read(self.qr_sel, LINK)
-        self.qr_card = Card(r.text(), link=r.link)
+        self.video.read(self.video_sel, self.video_text)
+        self.pdf_sel = QRectF(255, 340, 760, 260)
+        self.pdf_text = " ".join(PDF_LINES).replace("up- loaded", "uploaded")
+        self.pdf.read(self.pdf_sel, self.pdf_text)
+        self.qr_sel = QRectF(360, 305, 440, 440)
+        self.qr.read(self.qr_sel, LINK)
         self.sign_sels = [sign_rect(i).adjusted(22, 45, -22, -45) for i in range(3)]
-        self.sign_cards = [Card(self.signs.read(sel, s[1]).text()) for sel, s in zip(self.sign_sels, SIGNS)]
+        for sel, sign in zip(self.sign_sels, SIGNS):
+            self.signs[0].read(sel, sign[1])
         self.note_sels = [note_rect(i).adjusted(60, 110, -60, -70) for i in range(3)]
         store = AdditiveClipboard(Path(_TMP.name) / "collected.json")
-        self.note_cards = []
-        for i, (sel, n) in enumerate(zip(self.note_sels, NOTES)):
-            got = self.notes.read(sel, n[1]).text()
-            store.add(got)
-            self.note_cards.append(Card(got, f"Copied · {i + 1} collected"))
+        for sel, n in zip(self.note_sels, NOTES):
+            store.add(self.notes.read(sel, n[1]).text())
+        self.list_text = store.text()
         win = CollectedWindow(store)
         win.resize(520, 250)
         win.show()
@@ -625,6 +605,8 @@ class Film:
         self.collected = win.grab(win.rect()).toImage()
         self.collected.setDevicePixelRatio(1)
         win.hide()
+        for desk in (self.video, self.pdf, self.qr, *self.signs, self.notes):
+            desk.big = None              # only needed for recognition, and large
 
         self.scenes = [(4.0, self.logo_scene), (12.0, self.video_scene), (8.5, self.pdf_scene), (7.5, self.qr_scene),
                        (11.5, self.signs_scene), (11.0, self.notes_scene), (5.5, self.features_scene),
@@ -632,60 +614,74 @@ class Film:
         self.starts = [sum(d for d, _f in self.scenes[:i]) for i in range(len(self.scenes))]
 
     # ------------------------------------------------ captures
-    def captures(self, p, s, desk: Desk, shots, keys, cards_off=99.0):
-        """Desktop, selector and cards. shots: [(on, drag from, drag to, selection, card)]"""
+    def captures(self, p, s, desk: Desk, shots, keys):
+        """Desktop and selector. shots: [(on, drag from, drag to, selection)]"""
         mouse = path_point(keys, s)
-        live = next((sh for sh in shots if sh[0] <= s < sh[2] + 0.12), None)
-        if live:
-            _on, d0, d1, sel, _card = live
-            x = ease_io(prog(s, d0, d1))
-            part = QRectF(sel.topLeft(), lerp_pt(sel.topLeft(), sel.bottomRight(), x)) if s >= d0 else None
-            desk.draw_selecting(p, part, part.bottomRight() if part is not None else mouse)
-            return mouse, True
+        for on, d0, d1, sel in shots:
+            if on <= s < d1 + 0.12:
+                x = ease_io(prog(s, d0, d1))
+                part = QRectF(sel.topLeft(), lerp_pt(sel.topLeft(), sel.bottomRight(), x)) if s >= d0 else None
+                desk.draw_selecting(p, part, part.bottomRight() if part is not None else mouse)
+                return mouse, True
         p.drawImage(0, 0, desk.img)
-        done = [sh for sh in shots if s >= sh[2] + 0.12]
-        if done:
-            _on, _d0, d1, _sel, card = done[-1]
-            flash = 1 - prog(s, d1 + 0.12, d1 + 0.4)
-            if flash > 0:
-                p.fillRect(_sel, QColor(255, 255, 255, int(150 * flash)))
-            card.draw(p, prog(s, d1 + 0.4, d1 + 0.7) * (1 - prog(s, cards_off, cards_off + 0.25)))
+        for _on, _d0, d1, sel in shots:
+            if d1 + 0.12 <= s < d1 + 0.4:    # a short flash marks the capture
+                p.fillRect(sel, QColor(255, 255, 255, int(150 * (1 - prog(s, d1 + 0.12, d1 + 0.4)))))
         return mouse, False
+
+    def popup(self, p, s, start, r: QRectF, title, draw, body="#FFFEF7"):
+        """A made-up window that rises in at `start`; `draw(area)` fills it."""
+        a = ease_out(prog(s, start, start + 0.5))
+        if a > 0:
+            p.save()
+            p.setOpacity(a)
+            draw(window(p, r.translated(0, 40 * (1 - a)), title, body))
+            p.restore()
 
     def drag_keys(self, start, sel, on, d0, d1):
         return [(0, *start), (on - 0.3, *start), (d0 - 0.1, sel.x(), sel.y()), (d0, sel.x(), sel.y()),
                 (d1, sel.right(), sel.bottom())]
 
+    def caret(self, p, s, x, y, h=40):
+        if int(s * 2) % 2 == 0:
+            p.fillRect(QRectF(x, y, 3, h), QColor("#4F7CFF"))
+
     def video_scene(self, p, s):
         sel = self.video_sel
-        keys = self.drag_keys((1240, 900), sel, 2.8, 4.3, 5.5) + [(6.4, sel.right(), sel.bottom()), (7.4, 1500, 860)]
-        mouse, busy = self.captures(p, s, self.video, [(2.8, 4.3, 5.5, sel, self.video_card)], keys)
-        note = ease_out(prog(s, 8.2, 8.7))
-        if note > 0:
-            r = QRectF(1010, 250 + 40 * (1 - note), 760, 470)
-            p.save()
-            p.setOpacity(note)
-            body = window(p, r, "Notes", "#FFFEF7")
-            if s >= 9.5:
-                for i, line in enumerate(self.video_text.split("\n")):
-                    text(p, body.x() + 44, body.y() + 76 + 62 * i, line, 34, INK, "Demi Bold" if i == 0 else "Medium")
-            if s < 9.5 and int(s * 2) % 2 == 0:
-                p.fillRect(QRectF(body.x() + 44, body.y() + 44, 3, 40), QColor("#4F7CFF"))
-            p.restore()
+        keys = self.drag_keys((1240, 900), sel, 2.8, 4.3, 5.5) + [(6.4, sel.right(), sel.bottom()), (7.4, 1500, 900)]
+        mouse, busy = self.captures(p, s, self.video, [(2.8, 4.3, 5.5, sel)], keys)
+
+        def note(body):
+            if s < 9.3:
+                self.caret(p, s, body.x() + 44, body.y() + 44)
+                return
+            for i, line in enumerate(self.video_text.split("\n")):
+                text(p, body.x() + 44, body.y() + 76 + 62 * i, line, 34, INK, "Demi Bold" if i == 0 else "Medium")
+        self.popup(p, s, 7.9, QRectF(1080, 250, 760, 440), "Notes", note)
         if not busy:
             cursor(p, mouse)
         caption(p, s, 0.4, 2.7, "Text you can see, but can't select?")
         if s >= 4.2:
-            caption(p, s, 4.2, 6.2, "Drag over it")
+            caption(p, s, 4.2, 5.7, "Drag over it")
         else:
             caption(p, s, 2.8, 4.2, "Press the shortcut", "⌃⇧2")
-        caption(p, s, 6.3, 8.3, "It's on your clipboard")
-        caption(p, s, 8.6, 11.8, "Paste it anywhere", "⌘V")
+        caption(p, s, 5.8, 8.5, "It's on your clipboard")
+        caption(p, s, 8.8, 11.8, "Paste it anywhere", "⌘V")
 
     def pdf_scene(self, p, s):
         sel = self.pdf_sel
-        keys = self.drag_keys((1500, 860), sel, 1.6, 2.9, 4.0) + [(5.0, sel.right(), sel.bottom()), (6.0, 1520, 800)]
-        mouse, busy = self.captures(p, s, self.pdf, [(1.6, 2.9, 4.0, sel, self.pdf_card)], keys)
+        keys = self.drag_keys((1200, 860), sel, 1.6, 2.5, 3.5) + [(4.2, sel.right(), sel.bottom()), (5.0, 1500, 860)]
+        mouse, busy = self.captures(p, s, self.pdf, [(1.6, 2.5, 3.5, sel)], keys)
+
+        def note(body):
+            area = body.adjusted(40, 30, -40, -30)
+            if s < 5.2:
+                self.caret(p, s, area.x(), area.y() + 4)
+                return
+            p.setPen(INK)
+            p.setFont(font(34, "Medium"))
+            p.drawText(area, Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, self.pdf_text)
+        self.popup(p, s, 4.1, QRectF(1190, 250, 620, 440), "Notes", note)
         if not busy:
             cursor(p, mouse)
         if s < 4.7:
@@ -694,84 +690,90 @@ class Film:
             caption(p, s, 4.7, 8.3, "One clean paragraph, split words repaired")
 
     def qr_scene(self, p, s):
-        sel, link = self.qr_sel, self.qr_card.spots["link"]
-        keys = self.drag_keys((1450, 800), sel, 0.9, 1.9, 2.8) + [(3.8, sel.right(), sel.bottom()),
-                                                                  (4.9, link.x(), link.y())]
-        mouse, busy = self.captures(p, s, self.qr, [(0.9, 1.9, 2.8, sel, self.qr_card)], keys)
+        sel = self.qr_sel
+        keys = self.drag_keys((1200, 800), sel, 0.9, 1.6, 2.4) + [(3.2, sel.right(), sel.bottom()), (4.0, 1500, 880)]
+        mouse, busy = self.captures(p, s, self.qr, [(0.9, 1.6, 2.4, sel)], keys)
+
+        def browser(b):
+            bar = QRectF(b.x() + 30, b.y() + 22, b.width() - 60, 56)
+            p.setPen(QPen(QColor("#4F7CFF" if s < 5.0 else "#DADAE0"), 2.5))
+            p.setBrush(QColor("#F6F6F8"))
+            p.drawRoundedRect(bar, 14, 14)
+            if s < 4.2:
+                self.caret(p, s, bar.x() + 24, bar.y() + 11, 34)
+            else:
+                text(p, bar.x() + 24, bar.y() + 38, LINK, 28)
+            a = ease_out(prog(s, 5.0, 5.4))
+            if a <= 0:
+                return
+            p.save()
+            p.setOpacity(a)
+            text(p, b.x() + 60, b.y() + 180, "Today's menu", 52, "#3B2A1E", "Demi Bold")
+            for i, (dish, cost) in enumerate((("Cà phê sữa đá", "35k"), ("Bánh mì trứng", "30k"),
+                                              ("Trà sen vàng", "45k"))):
+                text(p, b.x() + 60, b.y() + 280 + 84 * i, dish, 36)
+                text(p, b.right() - 130, b.y() + 280 + 84 * i, cost, 36, GRAY)
+            p.restore()
+        self.popup(p, s, 3.1, QRectF(1060, 180, 740, 590), "Browser", browser, "#FFFFFF")
         if not busy:
-            page = ease_out(prog(s, 5.45, 5.9))
-            if page > 0:
-                r = QRectF(700, 190 + 40 * (1 - page), 1000, 620)
-                p.save()
-                p.setOpacity(page)
-                b = window(p, r, "example.com/menu")
-                text(p, b.x() + 70, b.y() + 110, "Today's menu", 56, "#3B2A1E", "Demi Bold")
-                for i, (dish, cost) in enumerate((("Cà phê sữa đá", "35k"), ("Bánh mì trứng", "30k"),
-                                                  ("Trà sen vàng", "45k"))):
-                    text(p, b.x() + 70, b.y() + 220 + 90 * i, dish, 38)
-                    text(p, b.right() - 150, b.y() + 220 + 90 * i, cost, 38, GRAY)
-                p.restore()
-            cursor(p, mouse, press=1.0 if 5.1 < s < 5.25 else 0.0)
-            click_ring(p, link, prog(s, 5.1, 5.6), QColor("white"))
-        if s < 3.2:
-            caption(p, s, 0.3, 3.1, "QR codes and barcodes work too")
+            cursor(p, mouse)
+        if s < 3.0:
+            caption(p, s, 0.3, 2.9, "QR codes and barcodes work too")
         else:
-            caption(p, s, 3.2, 7.3, "Open the link with one click")
+            caption(p, s, 3.0, 7.3, "The link is copied, ready to paste", "⌘V")
 
     def signs_scene(self, p, s):
-        shots = [(0.7 + 2.3 * i, 1.2 + 2.3 * i, 1.9 + 2.3 * i, sel, c)
-                 for i, (sel, c) in enumerate(zip(self.sign_sels, self.sign_cards))]
-        # Japanese is captured last, so that its card is the one that is read aloud
-        order = [0, 2, 1]
-        shots = [(*shots[k][:3], self.sign_sels[i], self.sign_cards[i]) for k, i in enumerate(order)]
-        speak = self.sign_cards[1].spots["speak"]
-        keys = [(0, 1450, 300)]
-        for on, d0, d1, sel, _c in shots:
+        times = [(0.7, 1.2, 1.9), (3.0, 3.5, 4.2), (6.0, 6.7, 7.5)]
+        shots = [(*tm, self.sign_sels[i]) for tm, i in zip(times, SIGN_ORDER)]
+        keys = [(0, 930, 700)]
+        for on, d0, d1, sel in shots:
             keys += [(on, *keys[-1][1:]), (d0 - 0.05, sel.x(), sel.y()), (d0, sel.x(), sel.y()),
                      (d1, sel.right(), sel.bottom()), (d1 + 0.12, sel.right(), sel.bottom())]
-        keys += [(7.4, *keys[-1][1:]), (8.4, speak.x(), speak.y())]
-        mouse, busy = self.captures(p, s, self.signs, shots, keys)
+        keys += [(8.2, *keys[-1][1:]), (9.0, 1200, 760)]
+        pasted = (s >= 2.45) + (s >= 4.75)
+        mouse, busy = self.captures(p, s, self.signs[pasted], shots, keys)
         if not busy:
-            on = prog(s, 8.75, 9.0) * (1 - prog(s, 10.9, 11.2))
-            if on > 0:                       # sound waves next to the card while it reads
-                card = self.sign_cards[1].rect
+            on = prog(s, 7.95, 8.2) * (1 - prog(s, 10.7, 11.0))
+            if on > 0:                       # sound waves next to the sign while it is read
+                r = sign_rect(1)
                 p.save()
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor(79, 124, 255, int(255 * on)))
                 for k in range(9):
-                    h = 14 + 52 * abs(math.sin(s * 7.5 + k * 0.9)) * (1 - abs(k - 4) / 6)
-                    p.drawRoundedRect(QRectF(card.right() + 26 + 16 * k, card.center().y() - h / 2, 8, h), 4, 4)
+                    h = 16 + 74 * abs(math.sin(s * 7.5 + k * 0.9)) * (1 - abs(k - 4) / 6)
+                    p.drawRoundedRect(QRectF(r.right() + 40 + 17 * k, r.center().y() - h / 2, 9, h), 4.5, 4.5)
                 p.restore()
-            cursor(p, mouse, press=1.0 if 8.6 < s < 8.75 else 0.0)
-            click_ring(p, speak, prog(s, 8.6, 9.1), QColor("white"))
-        if s < 7.4:
-            caption(p, s, 0.2, 7.3, "33 languages, detected automatically")
+            cursor(p, mouse)
+        if s < 5.4:
+            caption(p, s, 0.2, 5.3, "33 languages, detected automatically")
         else:
-            caption(p, s, 7.4, 11.3, "Hear it in a voice that matches")
+            caption(p, s, 5.4, 11.3, "Or hear it in a matching voice", "⌃⇧-")
 
     def notes_scene(self, p, s):
-        shots = [(1.5 + 1.7 * i, 2.0 + 1.7 * i, 2.5 + 1.7 * i, sel, c)
-                 for i, (sel, c) in enumerate(zip(self.note_sels, self.note_cards))]
+        shots = [(1.5 + 1.7 * i, 2.0 + 1.7 * i, 2.5 + 1.7 * i, sel) for i, sel in enumerate(self.note_sels)]
         keys = [(0, 300, 640)]
-        for on, d0, d1, sel, _c in shots:
+        for on, d0, d1, sel in shots:
             keys += [(on - 0.1, *keys[-1][1:]), (d0 - 0.05, sel.x(), sel.y()), (d0, sel.x(), sel.y()),
                      (d1, sel.right(), sel.bottom()), (d1 + 0.2, sel.right(), sel.bottom())]
-        keys += [(7.4, 1660, 760)]
+        keys += [(7.4, 1840, 620)]
         mouse, busy = self.captures(p, s, self.notes, shots, keys)
-        x = ease_out(prog(s, 7.2, 7.7))
-        if x > 0:
-            r = QRectF(620, 515 + 40 * (1 - x), 780, 375 + 48)
-            p.save()
-            p.setOpacity(x)
-            body = window(p, r, "Additive Clipboard", "#EFEFEF")
-            p.drawImage(body, self.collected)
-            p.restore()
+        self.popup(p, s, 6.6, QRectF(150, 520, 780, 375 + 48), "Additive Clipboard",
+                   lambda b: p.drawImage(b, self.collected), "#EFEFEF")
+
+        def note(b):
+            if s < 9.0:
+                self.caret(p, s, b.x() + 44, b.y() + 44)
+                return
+            for i, line in enumerate(self.list_text.split("\n")):
+                text(p, b.x() + 44, b.y() + 84 + 76 * i, line, 42)
+        self.popup(p, s, 7.9, QRectF(990, 520, 780, 375 + 48), "Shopping list", note)
         if not busy:
             cursor(p, mouse)
-        if s < 6.9:
-            caption(p, s, 0.2, 6.8, "Additive clipboard: collect as you go")
+        if s < 6.4:
+            caption(p, s, 0.2, 6.3, "Additive clipboard: collect as you go")
         else:
-            caption(p, s, 6.9, 10.8, "Then paste everything at once", "⌘V")
+            caption(p, s, 6.4, 8.4, "Everything you collected, in one place")
+            caption(p, s, 8.5, 10.8, "Paste it all at once", "⌘V")
 
     # ------------------------------------------------ titles
     def tagline(self, p, s, y, a, px=34, color=None, style="Medium"):
@@ -1011,19 +1013,23 @@ def synth_audio(path: Path):
              (at["outro"], (36, 48, 55, 59, 64))])
     snd.chime(1.95, note_hz(79))
     snd.chime(2.12, note_hz(83), 0.09)
-    captured = [at["video"] + 5.5, at["pdf"] + 4.0, at["qr"] + 2.8]
-    captured += [at["signs"] + 1.9 + 2.3 * i for i in range(3)] + [at["notes"] + 2.5 + 1.7 * i for i in range(3)]
+    captured = [at["video"] + 5.5, at["pdf"] + 3.5, at["qr"] + 2.4]
+    captured += [at["signs"] + t for t in (1.9, 4.2, 7.5)] + [at["notes"] + 2.5 + 1.7 * i for i in range(3)]
     for t in captured:
         snd.shutter(t + 0.12)
-        snd.pop(t + 0.5, 0.07)
-    for t in (at["video"] + 2.75, at["pdf"] + 1.55, at["video"] + 9.4):       # shortcuts
+    pasted = [at["video"] + 9.3, at["pdf"] + 5.2, at["qr"] + 4.2, at["signs"] + 2.45, at["signs"] + 4.75,
+              at["notes"] + 9.0]
+    for t in pasted:
+        snd.key(t - 0.1)
+        snd.key(t)
+        snd.pop(t + 0.03, 0.06)
+    for t in (at["video"] + 2.75, at["pdf"] + 1.55, at["signs"] + 5.95):      # shortcuts
         snd.key(t)
         snd.key(t + 0.1)
-    for t in (at["qr"] + 5.1, at["signs"] + 8.6):                             # clicks
-        snd.tick(t)
     for i, m in enumerate((72, 76, 74, 79, 76, 81, 79)):                      # stands in for the voice
-        snd.chime(at["signs"] + 8.9 + 0.27 * i, note_hz(m), 0.05, 0.25)
-    for t in (at["video"] + 8.1, at["qr"] + 5.4, at["notes"] + 7.1, at["features"], at["start"], at["shortcuts"]):
+        snd.chime(at["signs"] + 8.1 + 0.27 * i, note_hz(m), 0.05, 0.25)
+    for t in (at["video"] + 7.8, at["pdf"] + 4.0, at["qr"] + 3.0, at["notes"] + 6.5, at["notes"] + 7.8,
+              at["features"], at["start"], at["shortcuts"]):
         snd.whoosh(t, 0.6, 0.035)
     for i in range(6):
         snd.tick(at["features"] + 0.55 + 0.13 * i, 0.025, 1600)

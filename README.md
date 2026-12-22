@@ -19,7 +19,7 @@
   <a href="https://github.com/pypy-studio-universe/py-to-text/raw/main/media/py-to-text-demo.mp4"><img src="docs/images/preview.gif" alt="PyToText copying text from a video, a scanned PDF and a QR code" width="800"></a>
 </p>
 
-<p align="center"><a href="https://github.com/pypy-studio-universe/py-to-text/raw/main/media/py-to-text-demo.mp4">Download the full 78-second demo with sound</a> (MP4, 7.7 MB)</p>
+<p align="center"><a href="https://github.com/pypy-studio-universe/py-to-text/raw/main/media/py-to-text-demo.mp4">Download the full 78-second demo with sound</a> (MP4, 7.4 MB)</p>
 
 PyToText lives in the menu bar. Press a shortcut, drag over any text, and it's on your clipboard, even from
 videos, images, scanned PDFs and apps that don't let you select text.
