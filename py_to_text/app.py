@@ -10,7 +10,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication, QIcon, QImage, QKey
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import APP_NAME, icons, macos, ocr
+from . import APP_NAME, __version__, icons, macos, ocr, updates
 from .additive import AdditiveClipboard
 from .capture import CaptureError, grab_rect
 from .card import TextCard
@@ -63,6 +63,9 @@ class PyToTextApp(QObject):
         self.prefs = None
         self.collected_win = None
         self.import_panel = None
+        self.updates = updates.UpdateCheck(self)
+        self.updates.found.connect(self._update_found)
+        self.updates.failed.connect(lambda msg: self.error("Could not check for updates", msg))
         self.busy = False                # the selector is on screen
         self.actions = {
             "capture_text": self.capture_text,
@@ -155,6 +158,7 @@ class PyToTextApp(QObject):
             m.addAction("Clear Recent", self.recent.clear)
         m.addSeparator()
         m.addAction("Hide Menu Bar Icon", self.hide_icon)
+        m.addAction("Check for Updates…", self.updates.start)
         m.addAction("Preferences…", self.open_preferences).setShortcut(QKeySequence("Ctrl+,"))
         m.addAction(f"Quit {APP_NAME}", self.quit)
 
@@ -367,6 +371,20 @@ class PyToTextApp(QObject):
             self.collected_win.destroyed.connect(lambda: setattr(self, "collected_win", None))
         self.collected_win.open()
 
+    def _update_found(self, latest: str):
+        if not updates.is_newer(latest):
+            self.hud.message("PyToText is up to date")
+            return
+        macos.activate_app()
+        box = QMessageBox(QMessageBox.Information, APP_NAME, f"PyToText {latest} is available.")
+        box.setInformativeText(f"You have version {__version__}. To update, run git pull in the py-to-text folder, "
+                               "then quit PyToText and open it again.")
+        go = box.addButton("Open GitHub", QMessageBox.AcceptRole)
+        box.addButton("Later", QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is go:
+            QDesktopServices.openUrl(QUrl(updates.REPO_URL))
+
     def open_preferences(self):
         from .preferences import Preferences
         if self.prefs is None:
@@ -405,6 +423,7 @@ class PyToTextApp(QObject):
     def quit(self):
         self.speaker.stop()
         self.paste.stop()
+        self.right_click.stop()
         self.hotkeys.unregister_all()
         self.tray.hide()
         self.qapp.quit()

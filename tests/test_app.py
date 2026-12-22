@@ -264,3 +264,66 @@ def test_screenshot_helpers_do_not_leave_files(monkeypatch, tmp_path):
     monkeypatch.setattr(capture, "_run", fake)
     assert capture.grab_rect(QRect(0, 0, 4, 4)).width() == 4
     assert made and not made[0].exists()
+
+
+def test_drag_over_a_frozen_screen_to_clipboard(app, qapp, monkeypatch):
+    """The whole path: shortcut, frozen Retina screen, drag, crop, recognition, clipboard, remembered area."""
+    from PySide6.QtGui import QPainter
+    from py_to_text import selector
+    from tests.test_ocr import picture
+    size = qapp.primaryScreen().geometry().size() * 2
+    screen = QImage(size, QImage.Format_RGB32)
+    screen.fill(Qt.white)
+    p = QPainter(screen)
+    p.drawImage(200, 200, picture("Wanted text", w=500, h=100))
+    p.drawImage(200, 600, picture("Not this", w=500, h=100))
+    p.end()
+    monkeypatch.setattr(selector, "grab_screen", lambda _s: screen)
+    sessions = []
+    start = SelectionSession.start
+    monkeypatch.setattr(SelectionSession, "start", lambda s: (sessions.append(s), start(s)))
+    app.capture_text()
+    w = sessions[0].windows[0]
+
+    def mouse(kind, x, y):
+        return QMouseEvent(kind, QPointF(x, y), QPointF(x, y), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+    w.mousePressEvent(mouse(QEvent.MouseButtonPress, 95, 95))
+    w.mouseMoveEvent(mouse(QEvent.MouseMove, 360, 160))
+    w.mouseReleaseEvent(mouse(QEvent.MouseButtonRelease, 360, 160))
+    end = time.time() + 20
+    while not app.recent and time.time() < end:
+        qapp.processEvents()
+        time.sleep(0.01)
+    assert clip() == "Wanted text" and not app.busy
+    assert app.previous_area() == QRect(95, 95, 266, 66)
+
+
+def test_versions():
+    from py_to_text.updates import find_version, is_newer
+    assert find_version('"""x"""\n\n__version__ = "1.10.0"\nAPP = 1') == "1.10.0"
+    assert find_version("<html>404</html>") is None
+    assert is_newer("1.10.0", "1.9.3") and is_newer("2", "1.9")
+    assert not is_newer("1.0.0", "1.0") and not is_newer("0.9", "1.0.0")
+
+
+def test_update_messages(app, monkeypatch):
+    shown = []
+    monkeypatch.setattr(app.hud, "message", lambda text, *a, **k: shown.append(text))
+    monkeypatch.setattr(app_module.QMessageBox, "exec", lambda box: shown.append(box.text()))
+    app._update_found("0.0.1")
+    app._update_found("99.0")
+    assert shown == ["PyToText is up to date", "PyToText 99.0 is available."]
+    assert "Check for Updates…" in menu_titles(app)
+
+
+def test_update_check_without_a_connection(qapp):
+    from py_to_text.updates import UpdateCheck
+    got = []
+    check = UpdateCheck(url="http://127.0.0.1:9/nothing")
+    check.failed.connect(got.append)
+    check.start()
+    end = time.time() + 12
+    while not got and time.time() < end:
+        qapp.processEvents()
+        time.sleep(0.01)
+    assert "could not reach GitHub" in got[0] and not check.running

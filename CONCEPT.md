@@ -23,17 +23,17 @@ PDF or a locked web page. One shortcut, one drag, and the text is on the clipboa
 | Additive Clipboard, clear, undo clear, clear on ⌘V | `additive.py`; window with everything collected |
 | Languages and automatic detection | Whatever the installed macOS supports (33 on macOS 27) |
 | Custom Words | Preferences → Recognition |
-| Vertical Chinese, Japanese and Korean | Columns are ordered right to left |
+| Vertical Chinese, Japanese and Korean | `vertical.py` lays columns out as lines when Vision misses them |
 | Import from iPhone or iPad | `continuity.py` — Continuity Camera photos and document scans |
 | Notification after a capture | `card.py` — a glass card with the text, Copy, Open Link, Read aloud and Edit |
 | Right-click the icon to capture, hide the icon | `macos.py`, menu |
+| Check for updates | `updates.py` — compares versions with GitHub, only when asked |
 | Launch at login, sounds on or off, custom shortcuts | `preferences.py` |
 
 Added: images and PDFs from disk or the clipboard, an editor for captured text, recent captures, and a
 command line (`--ocr`).
 
-Left out: licence keys, trial and payments (PyToText is free and open source), and the update checker (update
-with `git pull`). Not copied on purpose: the product name, logo, artwork and visual styling.
+Left out: licence keys, trial and payments (PyToText is free and open source). Not copied on purpose: the product name, logo, artwork and visual styling.
 
 ## Default shortcuts
 
@@ -54,12 +54,14 @@ py_to_text/
   app.py          menu-bar app, hotkeys, capture pipeline, single instance, command line
   ocr.py          Vision text and code recognition, image and PDF loading, background task
   layout.py       lines → rows, paragraphs, vertical text (pure Python)
+  vertical.py     vertical Chinese, Japanese and Korean
   additive.py     additive clipboard, stored on disk
   speech.py       reading aloud
   card.py         the text card
   text_window.py  editor for one capture, window for collected text
   continuity.py   import from iPhone or iPad
   preferences.py  preferences window
+  updates.py      Check for Updates
   config.py       settings (QSettings) + defaults + paths
 From PyShot, trimmed to what PyToText needs:
   selector.py     region selector (frozen or live)
@@ -73,7 +75,8 @@ From PyShot, trimmed to what PyToText needs:
 
 ## Privacy
 
-- Recognition uses Apple's Vision framework on the Mac. PyToText makes no network requests.
+- Recognition uses Apple's Vision framework on the Mac. PyToText goes online only when you click
+  Check for Updates, to read the latest version number from GitHub.
 - Each screenshot is a temporary file that is deleted as soon as it is read.
 - Recent captures are kept in memory only. Collected text is on disk, readable only by you, until you clear it.
 - "Clear after pasting" watches for ⌘V and is off by default.

@@ -207,22 +207,26 @@ class PasteMonitor:
 class StatusRightClick:
     """Right-clicking our menu-bar icon runs `callback` instead of opening the menu.
 
-    Qt opens the menu for both buttons, so the menu is cancelled as it starts to open.
+    The click is taken before AppKit handles it, so the menu never starts to open.
     """
 
     def __init__(self, enabled, callback):
-        self.token = None
+        self._monitor = None
         if not HAVE_OBJC:
             return
-        from Foundation import NSNotificationCenter
+        from AppKit import NSEvent
 
-        def tracking(note):
-            event = NSApplication.sharedApplication().currentEvent()
-            if event is None or event.type() not in (3, 4) or not enabled():     # right mouse down / up
-                return
+        def clicked(event):
             window = event.window()
-            if window is not None and "StatusBar" in str(window.className()):
-                note.object().cancelTracking()
+            if window is None or "StatusBar" not in str(window.className()) or not enabled():
+                return event
+            if event.type() == 3:            # right mouse down; its mouse up is dropped as well
                 callback()
-        self.token = NSNotificationCenter.defaultCenter().addObserverForName_object_queue_usingBlock_(
-            "NSMenuDidBeginTrackingNotification", None, None, tracking)
+            return None
+        self._monitor = NSEvent.addLocalMonitorForEventsMatchingMask_handler_((1 << 3) | (1 << 4), clicked)
+
+    def stop(self) -> None:
+        if self._monitor is not None:
+            from AppKit import NSEvent
+            NSEvent.removeMonitor_(self._monitor)
+            self._monitor = None

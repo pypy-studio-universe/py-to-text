@@ -9,8 +9,9 @@ from pathlib import Path
 from PySide6.QtCore import QBuffer, QIODevice, QObject, QRunnable, QSize, Qt, QThreadPool, Signal
 from PySide6.QtGui import QImage, QPainter
 
+from . import vertical
 from .config import settings
-from .layout import Line, compose
+from .layout import Line, compose, is_vertical
 
 MIN_SIDE = 80            # Vision misses text in very small images, so those get a margin
 MAX_PDF_PAGES = 50
@@ -25,8 +26,11 @@ class OCRError(RuntimeError):
 class Result:
     lines: list[Line] = field(default_factory=list)
     codes: list[str] = field(default_factory=list)
+    columns: bool = False        # each line was a column of vertical text
 
     def text(self, line_breaks: bool = True) -> str:
+        if self.columns and not line_breaks:
+            return "".join(ln.text.strip() for ln in self.lines)
         return "\n".join(filter(None, [compose(self.lines, line_breaks), *self.codes]))
 
     @property
@@ -88,6 +92,18 @@ def _png(img: QImage) -> bytes:
 def recognize(img: QImage, language: str = "en-US", auto_language: bool = True, words: list[str] | None = None,
               codes: bool = True) -> Result:
     """Read an image. Safe to call from a worker thread."""
+    result = _recognize(img, language, auto_language, words, codes)
+    if language.split("-")[0] in vertical.LANGUAGES and not result.codes \
+            and (not result.lines or is_vertical(result.lines)):
+        flat = vertical.to_horizontal(img)
+        if flat is not None:
+            again = _recognize(flat, language, False, words, False)
+            if sum(len(ln.text) for ln in again.lines) > sum(len(ln.text) for ln in result.lines):
+                return Result(again.lines, columns=True)
+    return result
+
+
+def _recognize(img: QImage, language: str, auto_language: bool, words: list[str] | None, codes: bool) -> Result:
     if img is None or img.isNull():
         raise OCRError("The image could not be read.")
     try:

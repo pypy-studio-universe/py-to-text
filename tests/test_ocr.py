@@ -141,3 +141,33 @@ def test_command_line(tmp_path, capsys):
     assert main(["--ocr", str(tmp_path / "a.png"), "--join"]) == 0
     assert capsys.readouterr().out == "Hello from the terminal\n"
     assert main(["--ocr", str(tmp_path / "missing.png")]) == 1
+
+
+def columns(cols, size=40, gap=24, family="Hiragino Mincho ProN", fg="black", bg="white"):
+    img = QImage(len(cols) * (size + gap) + 120, max(map(len, cols)) * size + 120, QImage.Format_RGB32)
+    img.fill(QColor(bg))
+    p = QPainter(img)
+    f = QFont(family)
+    f.setPixelSize(size)
+    p.setFont(f)
+    p.setPen(QColor(fg))
+    for c, col in enumerate(cols):
+        for r, ch in enumerate(col):
+            p.drawText(img.width() - 60 - size - c * (size + gap), round(60 + size * 0.88 + r * size), ch)
+    p.end()
+    return img
+
+
+@pytest.mark.parametrize("lang, cols, look", [
+    ("ja-JP", ["吾輩は猫である", "名前はまだ無い", "どこで生れたか"], {}),
+    ("ja-JP", ["吾輩は猫である", "名前はまだ無い"], {"fg": "#EEE", "bg": "#1E1E22"}),
+    ("zh-Hans", ["床前明月光疑是", "地上霜举头望明"], {"family": "PingFang SC"})])
+def test_vertical_text(lang, cols, look):
+    r = ocr.recognize(columns(cols, **look), language=lang)
+    assert r.text(True) == "\n".join(cols)
+    assert r.text(False) == "".join(cols)
+
+
+def test_horizontal_japanese_is_not_treated_as_vertical():
+    r = ocr.recognize(picture("今日はいい天気ですね\n明日も晴れるでしょう"), language="ja-JP")
+    assert not r.columns and r.text() == "今日はいい天気ですね\n明日も晴れるでしょう"

@@ -27,7 +27,8 @@ videos, images, scanned PDFs and apps that don't let you select text.
 - **Images and PDFs** from your Mac, the clipboard, or the camera of your iPhone or iPad
 - **Custom words** for names and technical terms
 
-Everything runs on your Mac. PyToText makes no network requests and doesn't keep your screenshots.
+Everything runs on your Mac. PyToText doesn't keep your screenshots, and it goes online only when you click
+**Check for Updates…**.
 
 ## Install
 
@@ -115,6 +116,16 @@ You can also right-click the menu-bar icon to capture.
 ./run.sh --capture text             # text, lines, joined, previous, speak or stop, in the running app
 ./run.sh --open image.png           # read a file and copy its text
 ./run.sh --quit                     # quit PyToText
+```
+
+## Updating
+
+**Check for Updates…** in the menu tells you when there is a new version. To install it, run these in the py-to-text
+folder, then quit PyToText and open it again:
+
+```bash
+git pull
+.venv/bin/pip install -r requirements.txt
 ```
 
 ## If something doesn't work
