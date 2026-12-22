@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/pytotext-logo-white.svg">
-    <img src="assets/brand/pytotext-logo.svg" alt="PyToText logo" width="220">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/py-to-text-logo-white.svg">
+    <img src="assets/brand/py-to-text-logo.svg" alt="PyToText logo" width="220">
   </picture>
 </p>
 

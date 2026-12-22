@@ -5,8 +5,8 @@ import pytest
 from PySide6.QtCore import QMarginsF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPageSize, QPainter, QPdfWriter
 
-from pytotext import ocr
-from pytotext.app import main
+from py_to_text import ocr
+from py_to_text.app import main
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="needs macOS")
 

@@ -17,7 +17,7 @@ def qapp():
 def isolated_settings(tmp_path, monkeypatch, qapp):
     """Keep tests away from the user's real settings and collected text."""
     from PySide6.QtCore import QSettings
-    from pytotext import config
+    from py_to_text import config
     QSettings.setDefaultFormat(QSettings.IniFormat)
     QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(tmp_path / "settings"))
     monkeypatch.setattr(config, "_settings", None)

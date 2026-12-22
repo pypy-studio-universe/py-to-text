@@ -1,5 +1,5 @@
 """Rows, paragraphs, hyphens and vertical writing."""
-from pytotext.layout import Line, compose, is_vertical, merge_rows
+from py_to_text.layout import Line, compose, is_vertical, merge_rows
 
 
 def block(*texts, x=10, y=10, h=20, gap=8, w=400):

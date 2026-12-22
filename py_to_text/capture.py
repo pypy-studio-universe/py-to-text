@@ -43,7 +43,7 @@ def _run(args: list[str], out: Path, timeout: float | None = 30) -> Path | None:
 
 
 def _tmp_png() -> Path:
-    fd, name = tempfile.mkstemp(prefix="pytotext-", suffix=".png")
+    fd, name = tempfile.mkstemp(prefix="py_to_text-", suffix=".png")
     os.close(fd)
     os.unlink(name)
     return Path(name)

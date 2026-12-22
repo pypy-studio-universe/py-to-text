@@ -50,7 +50,7 @@ with `git pull`). Not copied on purpose: the product name, logo, artwork and vis
 ## Architecture
 
 ```
-pytotext/
+py_to_text/
   app.py          menu-bar app, hotkeys, capture pipeline, single instance, command line
   ocr.py          Vision text and code recognition, image and PDF loading, background task
   layout.py       lines → rows, paragraphs, vertical text (pure Python)

@@ -16,7 +16,7 @@ from PySide6.QtCore import QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QTransform  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from pytotext import logo  # noqa: E402
+from py_to_text import logo  # noqa: E402
 
 APP = QApplication.instance() or QApplication([])
 WORD = "PYTOTEXT"
@@ -118,17 +118,17 @@ def save(svg: str, path: Path, png_width: int):
 
 def main(out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
-    save(logo.mark_svg(logo.INK), out_dir / "pytotext-mark.svg", 1024)
-    save(logo.mark_svg("#FFFFFF"), out_dir / "pytotext-mark-white.svg", 1024)
+    save(logo.mark_svg(logo.INK), out_dir / "py-to-text-mark.svg", 1024)
+    save(logo.mark_svg("#FFFFFF"), out_dir / "py-to-text-mark-white.svg", 1024)
     for level in ("medium", "simple"):
-        save(logo.mark_svg(logo.INK, level), out_dir / f"pytotext-mark-{level}.svg", 512)
+        save(logo.mark_svg(logo.INK, level), out_dir / f"py-to-text-mark-{level}.svg", 512)
     stacked, lockup = build(logo.INK)
-    save(stacked, out_dir / "pytotext-logo.svg", 1600)
-    save(lockup, out_dir / "pytotext-logo-horizontal.svg", 2400)
+    save(stacked, out_dir / "py-to-text-logo.svg", 1600)
+    save(lockup, out_dir / "py-to-text-logo-horizontal.svg", 2400)
     stacked_w, lockup_w = build("#FFFFFF")
-    save(stacked_w, out_dir / "pytotext-logo-white.svg", 1600)
-    save(lockup_w, out_dir / "pytotext-logo-horizontal-white.svg", 2400)
-    logo.app_icon_image(1024).save(str(out_dir / "pytotext-app-icon.png"))
+    save(stacked_w, out_dir / "py-to-text-logo-white.svg", 1600)
+    save(lockup_w, out_dir / "py-to-text-logo-horizontal-white.svg", 2400)
+    logo.app_icon_image(1024).save(str(out_dir / "py-to-text-app-icon.png"))
     overview(out_dir)
     print("wrote", ", ".join(sorted(p.name for p in out_dir.iterdir())))
 
@@ -146,10 +146,10 @@ def overview(out_dir: Path):
         if bg:
             p.fillRect(x - 30, y - 30, w + 60, img.height() + 60, QColor(bg))
         p.drawImage(x, y, img)
-    put("pytotext-logo.png", 60, 60, 640)
-    put("pytotext-logo-white.png", 820, 60, 640, "#111111")
-    put("pytotext-app-icon.png", 1560, 40, 420)
-    put("pytotext-logo-horizontal.png", 60, 860, 1200)
+    put("py-to-text-logo.png", 60, 60, 640)
+    put("py-to-text-logo-white.png", 820, 60, 640, "#111111")
+    put("py-to-text-app-icon.png", 1560, 40, 420)
+    put("py-to-text-logo-horizontal.png", 60, 860, 1200)
     for i, size in enumerate((256, 128, 64, 32, 16)):
         img = logo.app_icon_image(size * 2)
         img.setDevicePixelRatio(2)

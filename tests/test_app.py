@@ -7,12 +7,12 @@ from PySide6.QtCore import QEvent, QPointF, QRect, Qt
 from PySide6.QtGui import QImage, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from pytotext import app as app_module, macos, ocr, preferences, speech
-from pytotext.additive import AdditiveClipboard
-from pytotext.config import ACTIONS, settings
-from pytotext.hotkeys import describe
-from pytotext.layout import Line
-from pytotext.selector import SelectionSession
+from py_to_text import app as app_module, macos, ocr, preferences, speech
+from py_to_text.additive import AdditiveClipboard
+from py_to_text.config import ACTIONS, settings
+from py_to_text.hotkeys import describe
+from py_to_text.layout import Line
+from py_to_text.selector import SelectionSession
 
 
 class FakeSpeaker:
@@ -254,7 +254,7 @@ def test_preferences_pages(app, monkeypatch, tmp_path):
 
 
 def test_screenshot_helpers_do_not_leave_files(monkeypatch, tmp_path):
-    from pytotext import capture
+    from py_to_text import capture
     made = []
 
     def fake(args, out, timeout=30):

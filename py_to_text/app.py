@@ -20,7 +20,7 @@ from .selector import SelectionSession
 from .speech import Speaker
 from .widgets import HUD
 
-SERVER_NAME = f"pytotext-{os.getuid()}"
+SERVER_NAME = f"py-to-text-{os.getuid()}"
 SOUND = "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Screen Capture.aif"
 SCREEN_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
 RECENT = 6
@@ -458,7 +458,7 @@ def print_text(files: list[str], line_breaks: bool) -> int:
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(prog="pytotext", description="PyToText — copy text from anything on your screen")
+    parser = argparse.ArgumentParser(prog="py-to-text", description="PyToText — copy text from anything on your screen")
     parser.add_argument("--capture", choices=sorted(COMMANDS), help="trigger an action in the running PyToText")
     parser.add_argument("--open", metavar="FILE", help="read an image or PDF and copy its text")
     parser.add_argument("--ocr", metavar="FILE", nargs="+", help="print the text of images or PDFs and exit")
@@ -489,7 +489,7 @@ def main(argv: list[str] | None = None) -> int:
         print("PyToText needs a menu bar (system tray).", file=sys.stderr)
         return 1
 
-    if not os.environ.get("PYTOTEXT_AT_LOGIN"):
+    if not os.environ.get("PY_TO_TEXT_AT_LOGIN"):
         settings().set("general/show_icon", True)        # opening the app always brings the icon back
     app = PyToTextApp(qapp)
     QLocalServer.removeServer(SERVER_NAME)

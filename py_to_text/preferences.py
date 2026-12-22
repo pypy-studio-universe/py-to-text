@@ -16,23 +16,23 @@ from .hotkeys import KEY_LABELS, describe, qt_to_carbon_mods
 
 PAGES = [("General", "settings"), ("Recognition", "text"), ("Shortcuts", "keyboard"), ("Speech", "speaker"),
          ("Clipboard", "stack"), ("Advanced", "select"), ("About", "info")]
-LAUNCH_AGENT = Path.home() / "Library" / "LaunchAgents" / "app.pytotext.plist"
+LAUNCH_AGENT = Path.home() / "Library" / "LaunchAgents" / "app.py-to-text.plist"
 
 
 def set_launch_at_login(on: bool) -> None:
     if not on:
         LAUNCH_AGENT.unlink(missing_ok=True)
         return
-    bundle = os.environ.get("PYTOTEXT_APP_BUNDLE")
-    env = {"PYTOTEXT_AT_LOGIN": "1"}         # keeps a hidden menu-bar icon hidden
+    bundle = os.environ.get("PY_TO_TEXT_APP_BUNDLE")
+    env = {"PY_TO_TEXT_AT_LOGIN": "1"}         # keeps a hidden menu-bar icon hidden
     if bundle:
-        args = ["/usr/bin/open", "--env", "PYTOTEXT_AT_LOGIN=1", bundle]
+        args = ["/usr/bin/open", "--env", "PY_TO_TEXT_AT_LOGIN=1", bundle]
     else:
-        args = [sys.executable, "-m", "pytotext"]
+        args = [sys.executable, "-m", "py_to_text"]
         env["PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
     LAUNCH_AGENT.parent.mkdir(parents=True, exist_ok=True)
     with LAUNCH_AGENT.open("wb") as fh:
-        plistlib.dump({"Label": "app.pytotext", "ProgramArguments": args, "RunAtLoad": True,
+        plistlib.dump({"Label": "app.py-to-text", "ProgramArguments": args, "RunAtLoad": True,
                        "EnvironmentVariables": env}, fh)
 
 

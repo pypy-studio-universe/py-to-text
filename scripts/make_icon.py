@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from pytotext.icons import app_icon_pixmap  # noqa: E402
+from py_to_text.icons import app_icon_pixmap  # noqa: E402
 
 APP = QApplication.instance() or QApplication([])  # QPixmap needs a living QApplication
 
