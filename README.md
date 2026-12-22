@@ -37,8 +37,8 @@ You need a Mac, [Python 3.11 or newer](https://www.python.org/downloads/), Git a
 **1. Get the code**
 
 ```bash
-git clone https://github.com/pypy-studio-universe/PyToText.git
-cd PyToText
+git clone https://github.com/pypy-studio-universe/py-to-text.git
+cd py-to-text
 ```
 
 **2. Install the dependencies**
