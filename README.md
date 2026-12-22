@@ -28,7 +28,7 @@ videos, images, scanned PDFs and apps that don't let you select text.
 
 - **Capture text** from any part of the screen, with or without line breaks
 - **33 languages** on macOS 27, detected automatically (older versions of macOS support fewer)
-- **QR codes and barcodes**, with a button to open links
+- **QR codes and barcodes**, with an option to open links
 - **Read aloud** in a voice that matches the language
 - **Additive clipboard** that collects several captures so you can paste them together
 - **Images and PDFs** from your Mac, the clipboard, or the camera of your iPhone or iPad
@@ -78,8 +78,10 @@ System Audio Recording**, then quit PyToText and open it again.
 
 ## How to use
 
-Press **⌃⇧2** (Control + Shift + 2) and drag over the text. A card shows what was copied. From the card you can
-read the text aloud, edit it, or open a link from a QR code.
+Press **⌃⇧2** (Control + Shift + 2) and drag over the text. It's copied to your clipboard, ready to paste.
+
+To see each capture on a card, with buttons to read it aloud, edit it or open a link from a QR code, turn on
+**Show the text on a card** in Preferences → General.
 
 While selecting, these keys change the current capture only:
 

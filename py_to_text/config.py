@@ -35,7 +35,7 @@ ACTIONS = [
 DEFAULTS: dict[str, object] = {
     # General
     "general/sound": True,
-    "general/card": True,             # show the captured text on a card
+    "general/card": False,            # show the captured text on a card; off = just copy it
     "general/card_position": "left",  # left | right
     "general/card_seconds": 6,        # 0 = until closed
     "general/right_click": True,      # right-click the menu-bar icon to capture

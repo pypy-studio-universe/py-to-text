@@ -59,7 +59,14 @@ def menu_titles(app):
     return [a.text() for a in app.menu.actions() if a.text()]
 
 
-def test_capture_goes_to_the_clipboard_and_card(app):
+def test_capture_only_copies_by_default(app):
+    app.deliver([result("one", "two")], app.options())
+    assert clip() == "one\ntwo"
+    assert not app.card.isVisible() and not app.hud.isVisible()
+
+
+def test_card_is_optional(app):
+    settings().set("general/card", True)
     app.deliver([result("one", "two")], app.options())
     assert clip() == "one\ntwo"
     assert app.card.isVisible() and app.card.title == "Copied" and app.card.text == "one\ntwo"
@@ -82,6 +89,7 @@ def test_nothing_found_leaves_the_clipboard_alone(app):
 
 
 def test_additive_clipboard(app):
+    settings().set("general/card", True)
     settings().set("additive/on", True)
     app.deliver([result("one")], app.options())
     app.deliver([result("two")], app.options())
@@ -132,6 +140,7 @@ def test_paste_is_watched_only_when_needed(app, monkeypatch):
 
 
 def test_links_open_only_when_asked(app):
+    settings().set("general/card", True)
     r = result(codes=["https://example.com"])
     app.deliver([r], app.options())
     assert app.opened == [] and app.card.link == "https://example.com" and not app.card.link_btn.isHidden()

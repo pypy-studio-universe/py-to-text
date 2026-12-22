@@ -25,7 +25,7 @@ PDF or a locked web page. One shortcut, one drag, and the text is on the clipboa
 | Custom Words | Preferences → Recognition |
 | Vertical Chinese, Japanese and Korean | `vertical.py` lays columns out as lines when Vision misses them |
 | Import from iPhone or iPad | `continuity.py` — Continuity Camera photos and document scans |
-| Notification after a capture | `card.py` — a glass card with the text, Copy, Open Link, Read aloud and Edit |
+| Notification after a capture | Off by default: the text is just copied. `card.py` — an optional glass card with the text, Copy, Open Link, Read aloud and Edit |
 | Right-click the icon to capture, hide the icon | `macos.py`, menu |
 | Check for updates | `updates.py` — compares versions with GitHub, only when asked |
 | Launch at login, sounds on or off, custom shortcuts | `preferences.py` |

@@ -1,4 +1,4 @@
 """PyToText — copy text from anything on your Mac's screen, written in Python."""
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 APP_NAME = "PyToText"
